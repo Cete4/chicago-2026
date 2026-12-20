@@ -126,11 +126,11 @@ const shellHtml = `<!DOCTYPE html>
     <div class="ico" id="ico">✨</div>
     <h1 id="heading">Unlocking Companion…</h1>
     <p id="sub">Decrypting your private boarding pass locally on this device.</p>
-    <div class="form-wrap">
-      <input id="keyInput" type="password" autocomplete="off" placeholder="Paste boarding-pass key…" aria-label="Boarding pass key" />
-      <button id="unlockBtn" type="button">Unlock Private Companion</button>
+    <form class="form-wrap" id="gateForm" autocomplete="off">
+      <input id="keyInput" type="password" autocomplete="current-password" placeholder="Paste boarding-pass key…" aria-label="Boarding pass key" />
+      <button id="unlockBtn" type="submit">Unlock Private Companion</button>
       <div class="err" id="errMsg"></div>
-    </div>
+    </form>
   </main>
 
   <script>
@@ -155,6 +155,27 @@ const shellHtml = `<!DOCTYPE html>
       return b64ToBytes(b64);
     };
 
+    function mountApp(html) {
+      const parsed = new DOMParser().parseFromString(html, 'text/html');
+      document.title = parsed.title;
+      document.documentElement.setAttribute('data-theme', parsed.documentElement.getAttribute('data-theme') || 'light');
+      document.head.querySelectorAll('style').forEach((el) => el.remove());
+      parsed.head.querySelectorAll('link[rel="preconnect"], link[rel="stylesheet"], style').forEach((el) => {
+        document.head.appendChild(document.importNode(el, true));
+      });
+      document.body.innerHTML = '';
+      Array.from(parsed.body.childNodes).forEach((node) => {
+        if (node.nodeName === 'SCRIPT') return;
+        document.body.appendChild(document.importNode(node, true));
+      });
+      parsed.body.querySelectorAll('script').forEach((oldSc) => {
+        const sc = document.createElement('script');
+        if (oldSc.src) sc.src = oldSc.src;
+        else sc.textContent = oldSc.textContent;
+        document.body.appendChild(sc);
+      });
+    }
+
     async function tryUnlock(keyStr, fromUser) {
       try {
         const rawKey = b64UrlToBytes(keyStr);
@@ -173,9 +194,7 @@ const shellHtml = `<!DOCTYPE html>
           hp.set('pass', keyStr.trim());
           history.replaceState(null, '', location.pathname + location.search + '#' + hp.toString());
         }
-        document.open();
-        document.write(html);
-        document.close();
+        mountApp(html);
         return true;
       } catch (e) {
         if (fromUser) {
@@ -200,10 +219,9 @@ const shellHtml = `<!DOCTYPE html>
     document.getElementById('heading').textContent = 'Private Travel Companion';
     document.getElementById('sub').textContent = 'End-to-end encrypted in your browser. Open the private invite link or paste your pass key below.';
 
+    const form = document.getElementById('gateForm');
     const inp = document.getElementById('keyInput');
-    const btn = document.getElementById('unlockBtn');
-    btn.addEventListener('click', () => tryUnlock(inp.value, true));
-    inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') tryUnlock(inp.value, true); });
+    form.addEventListener('submit', (e) => { e.preventDefault(); tryUnlock(inp.value, true); });
   })();
   </script>
 </body>
