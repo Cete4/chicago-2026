@@ -1,0 +1,6 @@
+# Local unencrypted source & vault key (NEVER commit!)
+local/
+.env*
+*.key
+node_modules/
+.DS_Store
