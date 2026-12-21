@@ -1,4 +1,4 @@
-const CACHE = 'chi26-pwa-v2';
+const CACHE = 'chi26-pwa-v3';
 const ASSETS = ['./', './index.html', './manifest.webmanifest', './icon.svg'];
 
 self.addEventListener('install', (e) => {
